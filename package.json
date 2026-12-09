@@ -19,5 +19,5 @@
     "oxlint": "1.94.0",
     "turbo": "2.11.13"
   },
-  "packageManager": "pnpm@11.18.0"
+  "packageManager": "pnpm@12.26.0"
 }
