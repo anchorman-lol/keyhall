@@ -36,6 +36,10 @@ describe("shim", () => {
     expect(invoke).toHaveBeenCalledWith("nostr_get_public_key", {});
   });
 
+  it("gives the game a public key and a signer, nothing that could reveal the secret", () => {
+    expect(Object.keys(win.nostr)).toEqual(["getPublicKey", "signEvent"]);
+  });
+
   it("forwards only the unsigned fields of signEvent", async () => {
     const event = {
       kind: 1,
