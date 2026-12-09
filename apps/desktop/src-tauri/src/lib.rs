@@ -896,6 +896,44 @@ mod tests {
         );
         assert!(origin_pattern("http://blockstr.io").is_err());
         assert!(origin_pattern("javascript:alert(1)").is_err());
+
+        let pattern: tauri::utils::acl::RemoteUrlPattern =
+            origin_pattern("https://anchorman-lol.github.io/nochess/")
+                .unwrap()
+                .parse()
+                .unwrap();
+        let matches = |url: &str| pattern.test(&url.parse().unwrap());
+        assert!(matches("https://anchorman-lol.github.io/nochess/"));
+        assert!(matches("https://anchorman-lol.github.io/nochess/game?g=1#naddr1x"));
+        for other in [
+            "http://anchorman-lol.github.io/nochess/",
+            "https://anchorman-lol.github.io:8443/",
+            "https://evil.github.io/",
+            "https://anchorman-lol.github.io.evil.com/",
+            "tauri://localhost/",
+        ] {
+            assert!(!matches(other), "{other}");
+        }
+    }
+
+    #[test]
+    fn a_game_page_may_call_only_the_commands_its_shim_uses() {
+        let shim = include_str!("../../../../packages/core/src/shim.ts");
+        let invoked: HashSet<String> = shim
+            .split("invoke(\"")
+            .skip(1)
+            .map(|call| format!("allow-{}", call.split('"').next().unwrap().replace('_', "-")))
+            .collect();
+        assert_eq!(invoked, HashSet::from(GAME_PERMISSIONS.map(String::from)));
+    }
+
+    #[test]
+    fn the_launcher_commands_stay_out_of_reach_of_web_pages() {
+        let main: serde_json::Value =
+            serde_json::from_str(include_str!("../capabilities/main.json")).unwrap();
+        assert_eq!(main["windows"], json!(["main"]));
+        assert!(main.get("remote").is_none());
+        assert!(main.get("webviews").is_none());
     }
 
     #[test]
